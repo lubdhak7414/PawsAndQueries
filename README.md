@@ -93,7 +93,7 @@ Passwords in the seed data are stored as bcrypt hashes. Use these to log in:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/PawsAndQueries.git
+git clone https://github.com/lubdhak7414/PawsAndQueries.git
 cd PawsAndQueries
 
 # 2. Import the schema + sample data
@@ -222,8 +222,10 @@ reports ── pet
   with `password_verify()`.
 - **XSS** — database values are escaped with `htmlspecialchars()` before being rendered.
 
-This is a learning project, so it stops there — production use would also want CSRF
-tokens, server-side authorisation checks on every action, and rate limiting.
+- **CSRF** — every form carries a per-session token that is checked on POST.
+
+This is a learning project, so it stops there — production use would also want rate
+limiting and a full review.
 
 ---
 

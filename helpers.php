@@ -30,6 +30,54 @@ function e(?string $value): string
 }
 
 /**
+ * Token that ties a form submission to the visitor's session.
+ */
+function csrf_token(): string
+{
+    return $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="csrf" value="' . csrf_token() . '">';
+}
+
+/**
+ * Call right after session_start(): rejects POSTs without a valid token.
+ */
+function csrf_check(): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        return;
+    }
+    $sent = $_POST['csrf'] ?? '';
+    if (!is_string($sent) || !hash_equals(csrf_token(), $sent)) {
+        http_response_code(403);
+        exit('Your form expired. Go back, reload the page and try again.');
+    }
+}
+
+/**
+ * Take a pet out of its shelter and free exactly the seat it was using.
+ */
+function release_from_shelter(PDO $pdo, string $petId): bool
+{
+    $pdo->beginTransaction();
+    $stmt = $pdo->prepare('SELECT Listing_id FROM shelters WHERE Pet_id = ? FOR UPDATE');
+    $stmt->execute([$petId]);
+    $listingId = $stmt->fetchColumn();
+
+    if ($listingId === false) {
+        $pdo->rollBack();
+        return false;
+    }
+    $pdo->prepare('DELETE FROM shelters WHERE Pet_id = ? AND Listing_id = ?')->execute([$petId, $listingId]);
+    $pdo->prepare('UPDATE petshelter SET ShelterSeat = ShelterSeat + 1 WHERE Listing_id = ?')->execute([$listingId]);
+    $pdo->commit();
+    return true;
+}
+
+/**
  * Send an HTTP redirect and stop execution.
  */
 function redirect(string $url): never

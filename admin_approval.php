@@ -6,6 +6,7 @@ require 'db.php';
 require 'helpers.php';
 
 session_start();
+csrf_check();
 
 if (!isset($_SESSION['admin'])) {
     redirect('login.php');
@@ -55,6 +56,7 @@ $applications = $pdo->query("
                             <td><?= e((string) $row['ApplicationDate']) ?></td>
                             <td>
                                 <form method="POST" action="admin_action.php" class="d-inline">
+                                    <?= csrf_field() ?>
                                     <input type="hidden" name="application_id" value="<?= e((string) $row['Application_id']) ?>">
                                     <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
                                     <button type="submit" name="action" value="reject" class="btn btn-sm btn-danger">Reject</button>

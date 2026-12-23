@@ -6,6 +6,7 @@ require 'db.php';
 require 'helpers.php';
 
 session_start();
+csrf_check();
 
 if (!isset($_SESSION['user'])) {
     redirect('index.php');
@@ -63,6 +64,7 @@ $pets = $stmt->fetchAll();
                 <div class="card-body">
                     <?= $message ?>
                     <form method="POST">
+                        <?= csrf_field() ?>
                         <div class="mb-3">
                             <label for="pet_id" class="form-label">Select Pet</label>
                             <select class="form-select" id="pet_id" name="pet_id" required>

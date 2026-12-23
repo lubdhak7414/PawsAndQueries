@@ -6,6 +6,7 @@ require 'db.php';
 require 'helpers.php';
 
 session_start();
+csrf_check();
 
 if (!isset($_SESSION['user'])) {
     redirect('index.php');
@@ -21,11 +22,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_to_shelter'])) {
     $shelter_id = $_POST['shelter_id'];
     $pet_id     = $_POST['pet_id'];
 
-    $stmt = $pdo->prepare('SELECT * FROM ownedpets WHERE Pet_id = ? AND User_id = ?');
+    $pdo->beginTransaction();
+
+    // Locking the ownership row stops the same pet being sent twice at once.
+    $stmt = $pdo->prepare('SELECT * FROM ownedpets WHERE Pet_id = ? AND User_id = ? FOR UPDATE');
     $stmt->execute([$pet_id, $user_id]);
     $owns = $stmt->fetch();
 
-    $stmt = $pdo->prepare('SELECT * FROM shelters WHERE Pet_id = ?');
+    $stmt = $pdo->prepare('SELECT * FROM shelters WHERE Pet_id = ? FOR UPDATE');
     $stmt->execute([$pet_id]);
     $alreadySheltered = $stmt->fetch();
 
@@ -38,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_to_shelter'])) {
         $stmt->execute([$pet_id]);
         $pet_type = $stmt->fetchColumn();
 
-        $stmt = $pdo->prepare('SELECT ShelterSeat, ShelterType FROM petshelter WHERE Listing_id = ?');
+        $stmt = $pdo->prepare('SELECT ShelterSeat, ShelterType FROM petshelter WHERE Listing_id = ? FOR UPDATE');
         $stmt->execute([$shelter_id]);
         $shelter = $stmt->fetch();
 
@@ -50,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_to_shelter'])) {
             $_SESSION['message']['error'] = 'No seats available, or the shelter type does not match the pet type.';
         }
     }
+    $pdo->commit();
 
     redirect($_SERVER['PHP_SELF']);
 }
@@ -58,13 +63,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_to_shelter'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $pet_id = $_POST['pet_id'];
 
-    $stmt = $pdo->prepare('SELECT Listing_id FROM shelters WHERE Pet_id = ?');
-    $stmt->execute([$pet_id]);
-    $shelter_id = $stmt->fetchColumn();
+    $stmt = $pdo->prepare('SELECT 1 FROM ownedpets WHERE Pet_id = ? AND User_id = ?');
+    $stmt->execute([$pet_id, $user_id]);
 
-    $pdo->prepare('DELETE FROM shelters WHERE Pet_id = ? AND Listing_id = ?')->execute([$pet_id, $shelter_id]);
-    $pdo->prepare('UPDATE petshelter SET ShelterSeat = ShelterSeat + 1 WHERE Listing_id = ?')->execute([$shelter_id]);
-    $_SESSION['message']['success'] = 'Pet removed from the shelter.';
+    if ($stmt->fetchColumn() && release_from_shelter($pdo, $pet_id)) {
+        $_SESSION['message']['success'] = 'Pet removed from the shelter.';
+    } else {
+        $_SESSION['message']['error'] = 'That pet is not one of yours in a shelter.';
+    }
 
     redirect($_SERVER['PHP_SELF']);
 }
@@ -148,6 +154,7 @@ $inShelter = $stmt->fetchAll();
         <div class="col-md-6 mb-4">
             <h4>Send a Pet to a Shelter</h4>
             <form method="POST">
+                <?= csrf_field() ?>
                 <div class="mb-3">
                     <label for="shelter_id" class="form-label">Shelter ID</label>
                     <input type="number" id="shelter_id" name="shelter_id" class="form-control" required>
@@ -185,6 +192,7 @@ $inShelter = $stmt->fetchAll();
                                 <td><?= e((string) $row['Shelter_id']) ?></td>
                                 <td>
                                     <form method="POST">
+                                        <?= csrf_field() ?>
                                         <input type="hidden" name="pet_id" value="<?= e((string) $row['Pet_id']) ?>">
                                         <button type="submit" name="action" value="retrieve" class="btn btn-sm btn-outline-dark">Retrieve</button>
                                     </form>

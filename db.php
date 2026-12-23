@@ -12,7 +12,9 @@
 
 declare(strict_types=1);
 
-$config = require __DIR__ . '/config.php';
+// config.local.php (git-ignored, same shape as config.php) takes precedence.
+$local  = __DIR__ . '/config.local.php';
+$config = require is_file($local) ? $local : __DIR__ . '/config.php';
 
 $dsn = sprintf(
     'mysql:host=%s;dbname=%s;charset=%s',
@@ -31,5 +33,6 @@ try {
     $pdo = new PDO($dsn, $config['user'], $config['pass'], $options);
 } catch (PDOException $e) {
     http_response_code(500);
-    exit('Database connection failed: ' . $e->getMessage());
+    error_log('Database connection failed: ' . $e->getMessage());
+    exit('Database connection failed.');
 }

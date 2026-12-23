@@ -6,6 +6,7 @@ require 'db.php';
 require 'helpers.php';
 
 session_start();
+csrf_check();
 
 $error = '';
 
@@ -24,7 +25,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$name, $password, $contactNumber, $address, $email]);
         redirect('login.php');
     } catch (PDOException $e) {
-        $error = 'Could not register: ' . $e->getMessage();
+        error_log($e->getMessage());
+        $error = $e->getCode() === '23000'
+            ? 'An account with that email already exists.'
+            : 'Could not register. Please try again.';
     }
 }
 ?>
@@ -49,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="POST">
+                <?= csrf_field() ?>
                 <div class="mb-3">
                     <label for="name" class="form-label">Name</label>
                     <input type="text" class="form-control" id="name" name="name" required>

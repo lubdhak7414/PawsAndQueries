@@ -6,6 +6,7 @@ require 'db.php';
 require 'helpers.php';
 
 session_start();
+csrf_check();
 
 if (!isset($_SESSION['user'])) {
     redirect('index.php');
@@ -19,14 +20,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $applicationDate = date('Y-m-d');
 
     try {
-        $stmt = $pdo->prepare(
-            'INSERT INTO adoptionapplication (ApplicationDate, User_id, Pet_id, Status)
-             VALUES (?, ?, ?, ?)'
-        );
-        $stmt->execute([$applicationDate, $user_id, $pet_id, 'Pending']);
-        $notice = 'Application submitted successfully.';
+        $pdo->beginTransaction();
+
+        // The form only lists available pets; check again for hand-made requests.
+        $stmt = $pdo->prepare('SELECT AdoptionStatus FROM pet WHERE Pet_id = ? FOR UPDATE');
+        $stmt->execute([$pet_id]);
+        $status = $stmt->fetchColumn();
+
+        $stmt = $pdo->prepare("SELECT 1 FROM adoptionapplication WHERE Pet_id = ? AND Status = 'Pending' FOR UPDATE");
+        $stmt->execute([$pet_id]);
+
+        if ($status === false || (int) $status !== 0 || $stmt->fetchColumn()) {
+            $notice = 'That pet is not available for adoption.';
+        } else {
+            $stmt = $pdo->prepare(
+                'INSERT INTO adoptionapplication (ApplicationDate, User_id, Pet_id, Status)
+                 VALUES (?, ?, ?, ?)'
+            );
+            $stmt->execute([$applicationDate, $user_id, $pet_id, 'Pending']);
+            $notice = 'Application submitted successfully.';
+        }
+        $pdo->commit();
     } catch (PDOException $e) {
-        $notice = 'Error: ' . $e->getMessage();
+        $pdo->rollBack();
+        error_log($e->getMessage());
+        $notice = 'Could not submit the application. Please try again.';
     }
 }
 
@@ -133,6 +151,7 @@ $types = $pdo->query('SELECT DISTINCT Type FROM pet WHERE Type IS NOT NULL ORDER
                         <p class="card-text mb-1"><strong>Breed:</strong> <?= e($pet['Breed']) ?></p>
                         <p class="card-text mb-3"><strong>Age:</strong> <?= e((string) $pet['Age']) ?></p>
                         <form method="POST">
+                            <?= csrf_field() ?>
                             <input type="hidden" name="pet_id" value="<?= e((string) $pet['Pet_id']) ?>">
                             <button type="submit" class="btn btn-adopt w-100">Apply to Adopt</button>
                         </form>
