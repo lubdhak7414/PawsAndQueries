@@ -6,6 +6,7 @@ require 'db.php';
 require 'helpers.php';
 
 session_start();
+csrf_check();
 
 if (!isset($_SESSION['admin'])) {
     redirect('index.php');
@@ -13,12 +14,9 @@ if (!isset($_SESSION['admin'])) {
 
 // Retrieve a pet from a shelter (delete the boarding row, free up a seat).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['retrieve_pet'])) {
-    $pet_id     = $_POST['pet_id'];
-    $shelter_id = $_POST['shelter_id'];
-
-    $pdo->prepare('DELETE FROM shelters WHERE Pet_id = ?')->execute([$pet_id]);
-    $pdo->prepare('UPDATE petshelter SET ShelterSeat = ShelterSeat + 1 WHERE Listing_id = ?')->execute([$shelter_id]);
-    $_SESSION['message'] = 'Pet successfully retrieved from the shelter.';
+    if (release_from_shelter($pdo, post_id('pet_id'))) {
+        $_SESSION['message'] = 'Pet successfully retrieved from the shelter.';
+    }
 
     redirect($_SERVER['PHP_SELF']);
 }
@@ -79,8 +77,8 @@ $rows = $pdo->query("
                             <td><?= e($row['ContactInformation']) ?></td>
                             <td>
                                 <form method="POST">
+                                    <?= csrf_field() ?>
                                     <input type="hidden" name="pet_id" value="<?= e((string) $row['Pet_id']) ?>">
-                                    <input type="hidden" name="shelter_id" value="<?= e((string) $row['Listing_id']) ?>">
                                     <button type="submit" name="retrieve_pet" class="btn btn-sm btn-dark">Retrieve Pet</button>
                                 </form>
                             </td>

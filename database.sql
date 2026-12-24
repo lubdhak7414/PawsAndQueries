@@ -49,17 +49,16 @@ CREATE TABLE `user` (
     `ContactNumber` VARCHAR(20)  DEFAULT NULL,
     `Address`       VARCHAR(255) DEFAULT NULL,
     `Email`         VARCHAR(100) DEFAULT NULL,
-    `Owned_pets`    INT          DEFAULT 0,
     PRIMARY KEY (`User_id`),
     UNIQUE KEY `uq_user_email` (`Email`)
 ) ENGINE = InnoDB AUTO_INCREMENT = 5 DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
 
 -- password (all users): password123
-INSERT INTO `user` (`User_id`, `Name`, `Password`, `ContactNumber`, `Address`, `Email`, `Owned_pets`) VALUES
-(1, 'Alice Rahman', '$2y$12$VRqMr4PY4EgGiHRzJc6FOucMkdWL7Dm2sGK778oVmH7R/e/xkIrha', '01711000001', '12 Green Road, Dhaka',      'alice@example.com', 2),
-(2, 'Bilal Hossain','$2y$12$VRqMr4PY4EgGiHRzJc6FOucMkdWL7Dm2sGK778oVmH7R/e/xkIrha', '01711000002', '44 Lake Circus, Dhaka',     'bilal@example.com', 1),
-(3, 'Mark Spencer', '$2y$12$VRqMr4PY4EgGiHRzJc6FOucMkdWL7Dm2sGK778oVmH7R/e/xkIrha', '01711000003', '7 Hill View, Chittagong',   'mark@example.com',  1),
-(4, 'Nadia Karim',  '$2y$12$VRqMr4PY4EgGiHRzJc6FOucMkdWL7Dm2sGK778oVmH7R/e/xkIrha', '01711000004', '90 College Road, Sylhet',   'nadia@example.com', 0);
+INSERT INTO `user` (`User_id`, `Name`, `Password`, `ContactNumber`, `Address`, `Email`) VALUES
+(1, 'Alice Rahman', '$2y$12$VRqMr4PY4EgGiHRzJc6FOucMkdWL7Dm2sGK778oVmH7R/e/xkIrha', '01711000001', '12 Green Road, Dhaka',      'alice@example.com'),
+(2, 'Bilal Hossain','$2y$12$VRqMr4PY4EgGiHRzJc6FOucMkdWL7Dm2sGK778oVmH7R/e/xkIrha', '01711000002', '44 Lake Circus, Dhaka',     'bilal@example.com'),
+(3, 'Mark Spencer', '$2y$12$VRqMr4PY4EgGiHRzJc6FOucMkdWL7Dm2sGK778oVmH7R/e/xkIrha', '01711000003', '7 Hill View, Chittagong',   'mark@example.com'),
+(4, 'Nadia Karim',  '$2y$12$VRqMr4PY4EgGiHRzJc6FOucMkdWL7Dm2sGK778oVmH7R/e/xkIrha', '01711000004', '90 College Road, Sylhet',   'nadia@example.com');
 
 -- ---------------------------------------------------------------------------
 --  Table: pet

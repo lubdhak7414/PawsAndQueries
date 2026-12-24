@@ -6,6 +6,7 @@ require 'db.php';
 require 'helpers.php';
 
 session_start();
+csrf_check();
 
 if (!isset($_SESSION['user'])) {
     redirect('index.php');
@@ -15,16 +16,20 @@ $userId  = $_SESSION['user']['User_id'];
 $message = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $petId = $_POST['pet_id'];
+    $petId = post_id('pet_id');
 
-    $stmt = $pdo->prepare('SELECT Report_id FROM reports WHERE Pet_id = ? AND User_id = ?');
+    // Past reports stay on record, so look for the open one
+    $stmt = $pdo->prepare("
+        SELECT r.Report_id FROM reports r
+        JOIN lostandfound lf ON lf.Report_id = r.Report_id
+        WHERE r.Pet_id = ? AND r.User_id = ? AND lf.Status = 'Lost'
+    ");
     $stmt->execute([$petId, $userId]);
     $report = $stmt->fetch();
 
     if ($report) {
         $reportId = $report['Report_id'];
         $pdo->prepare("UPDATE lostandfound SET Status = 'Found' WHERE Report_id = ?")->execute([$reportId]);
-        $pdo->prepare('DELETE FROM reports WHERE Report_id = ?')->execute([$reportId]);
         $message = '<div class="alert alert-success">The pet has been marked as found and the report closed.</div>';
     } else {
         $message = '<div class="alert alert-danger">No matching lost report was found for that pet.</div>';
@@ -63,6 +68,7 @@ $pets = $stmt->fetchAll();
                 <div class="card-body">
                     <?= $message ?>
                     <form method="POST">
+                        <?= csrf_field() ?>
                         <div class="mb-3">
                             <label for="pet_id" class="form-label">Select Pet</label>
                             <select class="form-select" id="pet_id" name="pet_id" required>

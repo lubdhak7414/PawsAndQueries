@@ -6,6 +6,7 @@ require 'db.php';
 require 'helpers.php';
 
 session_start();
+csrf_check();
 
 if (!isset($_SESSION['user'])) {
     redirect('index.php');
@@ -15,8 +16,8 @@ $userId  = $_SESSION['user']['User_id'];
 $message = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $description = $_POST['description'];
-    $petId       = $_POST['pet_id'];
+    $description = is_string($_POST['description'] ?? null) ? trim($_POST['description']) : '';
+    $petId       = post_id('pet_id');
     $reportDate  = date('Y-m-d');
 
     $stmt = $pdo->prepare("
@@ -31,16 +32,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->execute([$petId, $userId]);
     $ownsPet = $stmt->fetch();
 
-    if ($alreadyLost) {
+    if ($description === '') {
+        $message = '<div class="alert alert-danger">Please describe the pet and where it was last seen.</div>';
+    } elseif ($alreadyLost) {
         $message = '<div class="alert alert-warning">This pet is already registered as lost.</div>';
     } elseif (!$ownsPet) {
         $message = '<div class="alert alert-danger">That pet is not in your adopted pet list.</div>';
     } else {
+        $pdo->beginTransaction();
         $pdo->prepare('INSERT INTO lostandfound (Status, ReportDate, Description) VALUES (?, ?, ?)')
             ->execute(['Lost', $reportDate, $description]);
         $reportId = $pdo->lastInsertId();
         $pdo->prepare('INSERT INTO reports (User_id, Report_id, Pet_id) VALUES (?, ?, ?)')
             ->execute([$userId, $reportId, $petId]);
+        $pdo->commit();
         $message = '<div class="alert alert-success">Report submitted successfully.</div>';
     }
 }
@@ -50,9 +55,11 @@ $stmt = $pdo->prepare("
     SELECT p.Pet_id, p.Name
     FROM ownedpets op
     JOIN pet p ON op.Pet_id = p.Pet_id
-    LEFT JOIN reports r ON p.Pet_id = r.Pet_id
-    LEFT JOIN lostandfound lf ON r.Report_id = lf.Report_id AND lf.Status = 'Lost'
-    WHERE op.User_id = ? AND lf.Report_id IS NULL
+    WHERE op.User_id = ? AND NOT EXISTS (
+        SELECT 1 FROM reports r
+        JOIN lostandfound lf ON r.Report_id = lf.Report_id
+        WHERE r.Pet_id = p.Pet_id AND lf.Status = 'Lost'
+    )
 ");
 $stmt->execute([$userId]);
 $pets = $stmt->fetchAll();
@@ -78,6 +85,7 @@ $pets = $stmt->fetchAll();
                 <div class="card-body">
                     <?= $message ?>
                     <form method="POST">
+                        <?= csrf_field() ?>
                         <div class="mb-3">
                             <label for="description" class="form-label">Description</label>
                             <input type="text" class="form-control" id="description" name="description" required>
