@@ -15,7 +15,7 @@ if (!isset($_SESSION['user'])) {
 $notice = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $pet_id          = $_POST['pet_id'];
+    $pet_id          = post_id('pet_id');
     $user_id         = $_SESSION['user']['User_id'];
     $applicationDate = date('Y-m-d');
 
@@ -49,8 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Optional search + type filter from the query string.
-$search = trim($_GET['q'] ?? '');
-$type   = trim($_GET['type'] ?? '');
+$search = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+$type   = is_string($_GET['type'] ?? null) ? trim($_GET['type']) : '';
 
 // Pets that are still available and have no pending application against them.
 $conditions = [

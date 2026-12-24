@@ -14,7 +14,7 @@ if (!isset($_SESSION['admin'])) {
 
 // Retrieve a pet from a shelter (delete the boarding row, free up a seat).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['retrieve_pet'])) {
-    if (release_from_shelter($pdo, $_POST['pet_id'])) {
+    if (release_from_shelter($pdo, post_id('pet_id'))) {
         $_SESSION['message'] = 'Pet successfully retrieved from the shelter.';
     }
 

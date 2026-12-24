@@ -13,7 +13,7 @@ if (!isset($_SESSION['admin'])) {
 }
 
 $action         = $_POST['action'] ?? '';
-$application_id = $_POST['application_id'] ?? '';
+$application_id = post_id('application_id');
 
 $new_status = match ($action) {
     'approve' => 'Approved',

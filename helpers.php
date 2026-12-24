@@ -58,9 +58,17 @@ function csrf_check(): void
 }
 
 /**
+ * An ID from the submitted form, or 0 (which matches nothing) if it is not a whole number.
+ */
+function post_id(string $key): int
+{
+    return (int) filter_var($_POST[$key] ?? null, FILTER_VALIDATE_INT);
+}
+
+/**
  * Take a pet out of its shelter and free exactly the seat it was using.
  */
-function release_from_shelter(PDO $pdo, string $petId): bool
+function release_from_shelter(PDO $pdo, int $petId): bool
 {
     $pdo->beginTransaction();
     $stmt = $pdo->prepare('SELECT Listing_id FROM shelters WHERE Pet_id = ? FOR UPDATE');

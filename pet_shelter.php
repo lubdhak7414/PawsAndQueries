@@ -19,8 +19,8 @@ $user_id = $user['User_id'];
 
 // Handle "send a pet to a shelter".
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_to_shelter'])) {
-    $shelter_id = $_POST['shelter_id'];
-    $pet_id     = $_POST['pet_id'];
+    $shelter_id = post_id('shelter_id');
+    $pet_id     = post_id('pet_id');
 
     $pdo->beginTransaction();
 
@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_to_shelter'])) {
 
 // Handle "get a pet back from a shelter".
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    $pet_id = $_POST['pet_id'];
+    $pet_id = post_id('pet_id');
 
     $stmt = $pdo->prepare('SELECT 1 FROM ownedpets WHERE Pet_id = ? AND User_id = ?');
     $stmt->execute([$pet_id, $user_id]);
