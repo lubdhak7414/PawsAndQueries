@@ -11,8 +11,8 @@ csrf_check();
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email    = $_POST['email'];
-    $password = $_POST['password'];
+    $email    = is_string($_POST['email'] ?? null) ? $_POST['email'] : '';
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 
     // Try the admin table first, then the user table.
     $stmt = $pdo->prepare('SELECT * FROM admin WHERE Email = ?');
@@ -20,7 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $admin = $stmt->fetch();
     if ($admin && password_verify($password, $admin['Password'])) {
         session_regenerate_id(true);
-        $_SESSION['admin'] = $admin;
+        // Drop any earlier login, and keep the password hash out of the session
+        $_SESSION = [];
+        $_SESSION['admin'] = ['Username' => $admin['Username']];
         redirect('admin_approval.php');
     }
 
@@ -29,7 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = $stmt->fetch();
     if ($user && password_verify($password, $user['Password'])) {
         session_regenerate_id(true);
-        $_SESSION['user'] = $user;
+        $_SESSION = [];
+        $_SESSION['user'] = ['User_id' => $user['User_id']];
         redirect('my_pets.php');
     }
 

@@ -11,18 +11,25 @@ csrf_check();
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $name          = $_POST['name'];
-    $email         = $_POST['email'];
-    $password      = password_hash($_POST['password'], PASSWORD_DEFAULT);
-    $contactNumber = $_POST['contactNumber'];
-    $address       = $_POST['address'];
+    $field         = fn(string $k): string => is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : '';
+    $name          = $field('name');
+    $email         = $field('email');
+    $password      = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+    $contactNumber = $field('contactNumber');
+    $address       = $field('address');
 
-    try {
+    if ($name === '' || $email === '' || $contactNumber === '' || $address === '') {
+        $error = 'Please fill in every field.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'Enter a valid email address.';
+    } elseif (strlen($password) < 6) {
+        $error = 'Password must be at least 6 characters.';
+    } else try {
         $stmt = $pdo->prepare(
             'INSERT INTO user (Name, Password, ContactNumber, Address, Email, Owned_pets)
              VALUES (?, ?, ?, ?, ?, 0)'
         );
-        $stmt->execute([$name, $password, $contactNumber, $address, $email]);
+        $stmt->execute([$name, password_hash($password, PASSWORD_DEFAULT), $contactNumber, $address, $email]);
         redirect('login.php');
     } catch (PDOException $e) {
         error_log($e->getMessage());
@@ -64,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 <div class="mb-3">
                     <label for="password" class="form-label">Password</label>
-                    <input type="password" class="form-control" id="password" name="password" required>
+                    <input type="password" class="form-control" id="password" name="password" minlength="6" required>
                 </div>
                 <div class="mb-3">
                     <label for="contactNumber" class="form-label">Contact Number</label>
