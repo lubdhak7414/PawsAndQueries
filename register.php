@@ -26,8 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Password must be at least 6 characters.';
     } else try {
         $stmt = $pdo->prepare(
-            'INSERT INTO user (Name, Password, ContactNumber, Address, Email, Owned_pets)
-             VALUES (?, ?, ?, ?, ?, 0)'
+            'INSERT INTO user (Name, Password, ContactNumber, Address, Email)
+             VALUES (?, ?, ?, ?, ?)'
         );
         $stmt->execute([$name, password_hash($password, PASSWORD_DEFAULT), $contactNumber, $address, $email]);
         redirect('login.php');
